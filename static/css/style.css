@@ -27,9 +27,20 @@
   --rounded-box: 1.75rem;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* keep taps crisp on touch devices */
+button, input, .key, .tile {
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overscroll-behavior-y: contain;
   background:
     radial-gradient(1100px 620px at 12% -8%, #ffe9f2 0%, rgba(255, 233, 242, 0) 62%),
     radial-gradient(900px 560px at 92% 4%, #eee6fb 0%, rgba(238, 230, 251, 0) 60%),
@@ -196,6 +207,19 @@ body {
 .key.key-absent { background: rgba(92, 59, 82, 0.13); color: rgba(92, 59, 82, 0.45); border-color: transparent; box-shadow: none; }
 
 @media (min-width: 640px) { .key { height: 3.4rem; font-size: 1rem; } }
+
+/* narrow phones: tighten the keyboard so all ten keys fit a row */
+@media (max-width: 380px) {
+  .kb-row { gap: 3px; }
+  .key { height: 2.85rem; border-radius: 0.7rem; font-size: 0.82rem; }
+  .key.wide { font-size: 0.6rem; }
+}
+
+/* short screens (landscape phones): claw back vertical space */
+@media (max-height: 680px) {
+  .key { height: 2.6rem; }
+  .flower-stage { width: min(42vw, 12rem); }
+}
 
 /* ── 3D flower ────────────────────────────────────────────────────── */
 .flower-stage {

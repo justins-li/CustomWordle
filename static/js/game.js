@@ -1,8 +1,7 @@
-/* Tiffanordle — custom-word Wordle client */
+/* Tiffanordle — board, keyboard and screens. Runs fully client-side. */
 (() => {
   'use strict';
 
-  const CFG = window.TIFFANORDLE;
   const $ = (id) => document.getElementById(id);
 
   const el = {
@@ -25,27 +24,16 @@
     soundIcon: $('sound-icon'),
   };
 
+  const { MIN_LEN, MAX_LEN, MAX_GUESSES } = Wordle;
+  const RANK = { absent: 0, present: 1, correct: 2 };
+
   const state = {
-    token: null,
+    game: null,
     length: 0,
-    turn: 0,
     current: '',
     over: false,
     busy: false,
     keyState: {},
-  };
-
-  const RANK = { absent: 0, present: 1, correct: 2 };
-
-  const post = async (url, body) => {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
-    return data;
   };
 
   const flash = (text) => { el.message.textContent = text; };
@@ -65,7 +53,7 @@
 
   function buildBoard() {
     el.board.innerHTML = '';
-    for (let r = 0; r < CFG.maxGuesses; r++) {
+    for (let r = 0; r < MAX_GUESSES; r++) {
       const row = document.createElement('div');
       row.className = 'board-row';
       for (let c = 0; c < state.length; c++) {
@@ -79,7 +67,7 @@
   const rowEl = (i) => el.board.children[i];
 
   function paintCurrent() {
-    const row = rowEl(state.turn);
+    const row = rowEl(state.game.turn);
     if (!row) return;
     [...row.children].forEach((tile, i) => {
       const ch = state.current[i] || '';
@@ -142,8 +130,8 @@
     }
   }
 
-  async function submitGuess() {
-    const row = rowEl(state.turn);
+  function submitGuess() {
+    const row = rowEl(state.game.turn);
 
     if (state.current.length !== state.length) {
       row.classList.remove('shake');
@@ -153,17 +141,18 @@
       return flash(`${state.length} letters`);
     }
 
-    state.busy = true;
     let data;
     try {
-      data = await post('/api/guess', { token: state.token, guess: state.current, turn: state.turn });
+      data = state.game.guess(state.current);
     } catch (err) {
-      state.busy = false;
+      Sound.nudge();
       return flash(err.message);
     }
 
+    state.busy = true;
     const tiles = [...row.children];
     const stagger = Math.min(110, 900 / state.length);
+    const guessed = state.current;
 
     data.tiles.forEach((result, i) => {
       setTimeout(() => {
@@ -175,22 +164,22 @@
         }, 260);
       }, i * stagger);
 
-      const letter = state.current[i];
+      const letter = guessed[i];
       const prev = state.keyState[letter];
       if (prev === undefined || RANK[result] > RANK[prev]) state.keyState[letter] = result;
     });
 
+    state.current = '';
+
     setTimeout(() => {
       paintKeyboard();
       state.busy = false;
-      state.turn += 1;
-      state.current = '';
-      el.guessCounter.textContent = `${state.turn}/${CFG.maxGuesses}`;
+      el.guessCounter.textContent = `${state.game.turn}/${MAX_GUESSES}`;
 
       if (data.won) {
         row.classList.add('dance');
         Sound.win();
-        finish(`Solved in ${state.turn}.`);
+        finish(`Solved in ${state.game.turn}.`);
       } else if (data.lost) {
         Sound.lose();
         finish(`It was ${data.answer}.`);
@@ -214,26 +203,29 @@
     el.setup.classList.add('flex');
     el.result.classList.add('hidden');
     el.wordInput.value = '';
-    el.wordCount.textContent = `0/${CFG.maxLen}`;
+    el.wordCount.textContent = `0/${MAX_LEN}`;
     el.wordCount.classList.remove('ok');
     resetHint();
   }
 
   function resetHint() {
-    el.setupHint.textContent = `${CFG.minLen}–${CFG.maxLen} letters`;
+    el.setupHint.textContent = `${MIN_LEN}–${MAX_LEN} letters`;
     el.setupHint.classList.remove('text-rose');
     el.setupHint.classList.add('text-plum/45');
   }
 
-  function startGame(token, length) {
-    Object.assign(state, { token, length, turn: 0, current: '', over: false, busy: false, keyState: {} });
+  function startGame(game) {
+    Object.assign(state, {
+      game, length: game.length, current: '', over: false, busy: false, keyState: {},
+    });
+    el.wordInput.blur();
     el.setup.classList.add('hidden');
     el.setup.classList.remove('flex');
     el.game.classList.remove('hidden');
     el.game.classList.add('flex');
     el.result.classList.add('hidden');
-    el.letterCount.textContent = length;
-    el.guessCounter.textContent = `0/${CFG.maxGuesses}`;
+    el.letterCount.textContent = game.length;
+    el.guessCounter.textContent = `0/${MAX_GUESSES}`;
     buildBoard();
     buildKeyboard();
     flash('');
@@ -242,17 +234,17 @@
   el.wordInput.addEventListener('input', () => {
     const cleaned = el.wordInput.value.replace(/[^A-Za-z]/g, '').toUpperCase();
     if (cleaned !== el.wordInput.value) el.wordInput.value = cleaned;
-    el.wordCount.textContent = `${cleaned.length}/${CFG.maxLen}`;
-    el.wordCount.classList.toggle('ok', cleaned.length >= CFG.minLen);
+    el.wordCount.textContent = `${cleaned.length}/${MAX_LEN}`;
+    el.wordCount.classList.toggle('ok', cleaned.length >= MIN_LEN);
     resetHint();
   });
 
-  el.setupForm.addEventListener('submit', async (event) => {
+  el.setupForm.addEventListener('submit', (event) => {
     event.preventDefault();
     try {
-      const data = await post('/api/start', { word: el.wordInput.value.trim() });
+      const game = Wordle.create(el.wordInput.value);
       Sound.click();
-      startGame(data.token, data.length);
+      startGame(game);
     } catch (err) {
       Sound.nudge();
       el.setupHint.textContent = err.message;
@@ -274,11 +266,6 @@
     if (on) Sound.click();
   });
 
-  // browsers withhold audio until the first gesture
-  const unlock = () => Sound.unlock();
-  document.addEventListener('pointerdown', unlock, { once: true });
-  document.addEventListener('keydown', unlock, { once: true });
-
   document.addEventListener('keydown', (event) => {
     if (el.game.classList.contains('hidden')) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -289,13 +276,18 @@
     }
   });
 
+  // browsers withhold audio until the first gesture
+  const unlock = () => Sound.unlock();
+  document.addEventListener('pointerdown', unlock, { once: true });
+  document.addEventListener('keydown', unlock, { once: true });
+
   window.addEventListener('resize', sizeBoard);
+  window.addEventListener('orientationchange', () => setTimeout(sizeBoard, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', sizeBoard);
 
   if (!Sound.enabled) {
     el.soundIcon.textContent = '🔇';
     el.soundToggle.classList.add('muted');
     el.soundToggle.setAttribute('aria-pressed', 'false');
   }
-
-  el.wordInput.focus({ preventScroll: true });
 })();

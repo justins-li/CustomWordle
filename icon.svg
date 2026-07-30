@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="85%">
+      <stop offset="0%" stop-color="#FFF3F8"/>
+      <stop offset="55%" stop-color="#FBD3E2"/>
+      <stop offset="100%" stop-color="#E6D6F7"/>
+    </radialGradient>
+    <linearGradient id="petal" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFEEF5"/>
+      <stop offset="55%" stop-color="#F7A8C4"/>
+      <stop offset="100%" stop-color="#EE7FA8"/>
+    </linearGradient>
+    <linearGradient id="petal2" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#F6E7F6"/>
+      <stop offset="100%" stop-color="#C9B6E4"/>
+    </linearGradient>
+    <radialGradient id="core" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#FFF7D9"/>
+      <stop offset="55%" stop-color="#FFD9A8"/>
+      <stop offset="100%" stop-color="#F7B48C"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <g transform="translate(256 256)">
+    <g fill="url(#petal2)" opacity=".9">
+      <g transform="rotate(22.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(67.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(112.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(157.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(202.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(247.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(292.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+      <g transform="rotate(337.5)"><ellipse cx="0" cy="-104" rx="52" ry="86"/></g>
+    </g>
+    <g fill="url(#petal)">
+      <g transform="rotate(0)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+      <g transform="rotate(60)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+      <g transform="rotate(120)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+      <g transform="rotate(180)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+      <g transform="rotate(240)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+      <g transform="rotate(300)"><ellipse cx="0" cy="-86" rx="48" ry="76"/></g>
+    </g>
+    <circle r="44" fill="url(#core)"/>
+    <circle r="16" cx="-10" cy="-12" fill="#FFFDF6" opacity=".75"/>
+  </g>
+</svg>

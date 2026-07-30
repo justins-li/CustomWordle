@@ -1,0 +1,19 @@
+{
+  "name": "Tiffanordle",
+  "short_name": "Tiffanordle",
+  "description": "Wordle with your own word, 5-17 letters.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF3F7",
+  "theme_color": "#FDF3F7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
