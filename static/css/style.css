@@ -15,17 +15,12 @@
   --ring: 0 0 0 4px rgba(238, 127, 168, 0.18);
 }
 
-/* nudge daisyUI's cupcake base toward our blush palette */
-[data-theme="cupcake"] {
-  --p: 74% 0.12 349;
-  --pc: 22% 0.05 340;
-  --s: 78% 0.08 300;
-  --a: 88% 0.06 165;
-  --b1: 98% 0.008 340;
-  --bc: 30% 0.06 340;
-  --rounded-btn: 999px;
-  --rounded-box: 1.75rem;
-}
+/* ── reset ────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+button, input { font: inherit; color: inherit; background: none; border: none; }
+button { cursor: pointer; }
+::selection { background: var(--petal); color: var(--ink); }
 
 html {
   scroll-behavior: smooth;
@@ -70,6 +65,81 @@ body {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(2.5rem, -2rem, 0) scale(1.12); }
 }
+
+/* ── utilities ────────────────────────────────────────────────────────
+   The exact Tailwind-named utilities this page uses, written out so the
+   site ships as static CSS with no runtime CDN compiler. Class names match
+   Tailwind's, so a real `tailwindcss` build can replace this block as-is
+   if the markup ever grows new classes. Keep `.hidden` last — it must beat
+   `.flex`, which the screen switching toggles alongside it.
+   ------------------------------------------------------------------- */
+
+.antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.font-sans { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+.font-display { font-family: "Playfair Display", Georgia, serif; }
+
+.mx-auto { margin-left: auto; margin-right: auto; }
+.w-full { width: 100%; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-md { max-width: 28rem; }
+.h-10 { height: 2.5rem; }
+.h-12 { height: 3rem; }
+.min-h-\[100svh\] { min-height: 100vh; min-height: 100svh; }
+.min-h-\[1\.25rem\] { min-height: 1.25rem; }
+
+.flex-col { flex-direction: column; }
+.flex-1 { flex: 1 1 0%; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.gap-4 { gap: 1rem; }
+.gap-8 { gap: 2rem; }
+
+.p-5 { padding: 1.25rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.py-7 { padding-top: 1.75rem; padding-bottom: 1.75rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2\.5 { margin-top: 0.625rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.mb-4 { margin-bottom: 1rem; }
+
+.text-center { text-align: center; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.text-\[15px\] { font-size: 15px; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.italic { font-style: italic; }
+.uppercase { text-transform: uppercase; }
+.tracking-tight { letter-spacing: -0.025em; }
+.tracking-\[\.16em\] { letter-spacing: 0.16em; }
+
+.text-ink { color: var(--ink); }
+.text-plum { color: var(--plum); }
+.text-rose { color: var(--rose); }
+.text-plum\/45 { color: rgba(92, 59, 82, 0.45); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
+}
+
+@media (min-width: 640px) {
+  .sm\:p-6 { padding: 1.5rem; }
+  .sm\:py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  .sm\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+}
+
+.flex { display: flex; }
+.hidden { display: none; }
 
 /* ── surfaces ─────────────────────────────────────────────────────── */
 .glass-card {
@@ -228,23 +298,23 @@ body {
   perspective: 1000px;
 }
 .flower-glow {
-  position: absolute; inset: 12%; border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 231, 0.95), rgba(226, 214, 246, 0.45) 55%, transparent 72%);
-  filter: blur(18px);
+  position: absolute; inset: 6%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 231, 0.75), rgba(226, 214, 246, 0.3) 52%, transparent 74%);
+  filter: blur(26px);
   animation: pulse-glow 6s ease-in-out infinite;
 }
 @keyframes pulse-glow {
-  0%, 100% { opacity: 0.75; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.07); }
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.07); }
 }
 
 .flower {
-  position: relative; width: 62%; aspect-ratio: 1;
+  position: relative; width: 74%; aspect-ratio: 1;
   transform-style: preserve-3d;
-  transform: rotateX(58deg);
+  transform: rotateX(46deg);
   animation: bloom-spin 26s linear infinite, bob 7s ease-in-out infinite;
 }
-@keyframes bloom-spin { to { transform: rotateX(58deg) rotateZ(360deg); } }
+@keyframes bloom-spin { to { transform: rotateX(46deg) rotateZ(360deg); } }
 @keyframes bob {
   0%, 100% { margin-top: 0; }
   50% { margin-top: -1.4rem; }
@@ -268,26 +338,27 @@ body {
     0 12px 26px -14px rgba(169, 140, 200, 0.85);
 }
 
+/* translateZ takes no percentages — these must stay in absolute units or the
+   whole transform is dropped and the layers collapse onto one plane. */
 .layer-back {
   --pw: 38%; --ph: 58%; --step: 45deg; --tilt: 34deg;
-  --petal-fill: linear-gradient(180deg, #f4dcee 0%, #e2c9ea 45%, #c9b6e4 100%);
-  opacity: 0.95;
+  --petal-fill: linear-gradient(170deg, #efd3ea 0%, #dcbde9 48%, #bda3e0 100%);
 }
 .layer-mid {
   --pw: 34%; --ph: 50%; --step: 60deg; --tilt: 26deg;
-  --petal-fill: linear-gradient(180deg, #ffeef5 0%, #fbd3e2 42%, #f7a8c4 100%);
-  transform: translateZ(9%) rotateZ(22deg);
+  --petal-fill: linear-gradient(170deg, #ffe4ef 0%, #fbc0d8 45%, #f490b6 100%);
+  transform: translateZ(16px) rotateZ(22deg);
 }
 .layer-front {
   --pw: 27%; --ph: 38%; --step: 72deg; --tilt: 18deg;
-  --petal-fill: linear-gradient(180deg, #fffaf7 0%, #ffe1ec 45%, #ee7fa8 115%);
-  transform: translateZ(19%) rotateZ(-14deg);
+  --petal-fill: linear-gradient(170deg, #fff4f8 0%, #ffd2e3 45%, #ee7fa8 115%);
+  transform: translateZ(34px) rotateZ(-14deg);
 }
 
 .flower-core {
   position: absolute; left: 50%; top: 50%;
   width: 20%; aspect-ratio: 1; margin: -10% 0 0 -10%;
-  border-radius: 50%; transform: translateZ(15%);
+  border-radius: 50%; transform: translateZ(44px);
   background: radial-gradient(circle at 38% 32%, #fff7d9, #ffd9a8 45%, #f7b48c 100%);
   box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 10px 22px -8px rgba(224, 98, 154, 0.8);
   display: grid; place-items: center;

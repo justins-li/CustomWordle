@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+_uitest.html
+_shot.html
+_diag.html
