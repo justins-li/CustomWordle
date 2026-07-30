@@ -1,4 +1,4 @@
-"""Tiffanordle — Wordle, but with your own word (5-17 characters)."""
+"""Tiffanordle — Wordle with your own word (5-17 letters)."""
 
 import base64
 import re
@@ -13,9 +13,8 @@ WORD_RE = re.compile(r"^[A-Za-z]+$")
 
 
 def encode_word(word: str) -> str:
-    """Pack a word into a URL-safe token (obfuscation, not security)."""
-    raw = word.upper().encode("utf-8")
-    scrambled = bytes(b ^ 0x5C for b in raw)
+    """Pack a word into an opaque token so it isn't sitting in the DOM."""
+    scrambled = bytes(b ^ 0x5C for b in word.upper().encode("utf-8"))
     return base64.urlsafe_b64encode(scrambled).decode("ascii").rstrip("=")
 
 
@@ -32,11 +31,11 @@ def decode_word(token: str) -> str | None:
 def validate(word: str) -> str | None:
     """Return an error message, or None when the word is playable."""
     if not word:
-        return "Please type a word first."
+        return "Type a word first."
     if not WORD_RE.match(word):
-        return "Letters only, please — no spaces, numbers or symbols."
+        return "Letters only."
     if not MIN_LEN <= len(word) <= MAX_LEN:
-        return f"Words must be {MIN_LEN}-{MAX_LEN} letters ({len(word)} given)."
+        return f"{MIN_LEN}–{MAX_LEN} letters ({len(word)} given)."
     return None
 
 
@@ -67,24 +66,13 @@ def index():
                            max_guesses=MAX_GUESSES)
 
 
-@app.post("/api/create")
-def create():
+@app.post("/api/start")
+def start():
     word = (request.get_json(silent=True) or {}).get("word", "").strip().upper()
     error = validate(word)
     if error:
         return jsonify(error=error), 400
-    return jsonify(token=encode_word(word), length=len(word),
-                   maxGuesses=MAX_GUESSES)
-
-
-@app.post("/api/game")
-def game():
-    """Reveal only the metadata a player is allowed to know up front."""
-    token = (request.get_json(silent=True) or {}).get("token", "")
-    word = decode_word(token)
-    if not word:
-        return jsonify(error="That petal link is wilted — the word is invalid."), 404
-    return jsonify(length=len(word), maxGuesses=MAX_GUESSES)
+    return jsonify(token=encode_word(word), length=len(word))
 
 
 @app.post("/api/guess")
@@ -92,13 +80,13 @@ def guess():
     data = request.get_json(silent=True) or {}
     answer = decode_word(data.get("token", ""))
     if not answer:
-        return jsonify(error="That petal link is wilted — the word is invalid."), 404
+        return jsonify(error="Invalid game."), 404
 
     attempt = str(data.get("guess", "")).strip().upper()
     if not WORD_RE.match(attempt or ""):
-        return jsonify(error="Letters only, please."), 400
+        return jsonify(error="Letters only."), 400
     if len(attempt) != len(answer):
-        return jsonify(error=f"Your guess needs {len(answer)} letters."), 400
+        return jsonify(error=f"{len(answer)} letters."), 400
 
     turn = data.get("turn", 0)
     turn = turn if isinstance(turn, int) else 0

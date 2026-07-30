@@ -61,14 +61,6 @@ body {
 }
 
 /* ── surfaces ─────────────────────────────────────────────────────── */
-.glass {
-  background: rgba(255, 255, 255, 0.66);
-  backdrop-filter: blur(16px) saturate(1.5);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 14px 40px -22px rgba(92, 59, 82, 0.4);
-}
-
 .glass-card {
   border-radius: 2rem;
   background: rgba(255, 255, 255, 0.74);
@@ -78,22 +70,6 @@ body {
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 26px 60px -34px rgba(150, 80, 120, 0.55);
-}
-
-.chip {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.42rem 0.95rem; border-radius: 999px;
-  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
-  color: var(--rose-deep);
-  background: linear-gradient(135deg, rgba(251, 211, 226, 0.9), rgba(226, 214, 246, 0.75));
-  border: 1px solid rgba(255, 255, 255, 0.8);
-}
-
-.step-dot {
-  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
-  font-size: 0.85rem; font-weight: 800; color: #fff;
-  background: linear-gradient(140deg, var(--blush), var(--mauve));
-  box-shadow: 0 10px 22px -12px rgba(169, 140, 200, 0.95);
 }
 
 /* ── buttons ──────────────────────────────────────────────────────── */
@@ -119,6 +95,24 @@ body {
 }
 .btn-ghost-petal:hover { background: #fff; transform: translateY(-2px); color: var(--rose-deep); }
 
+.sound-toggle {
+  position: fixed; top: 1rem; right: 1rem; z-index: 30;
+  display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+  border-radius: 999px; font-size: 0.95rem; line-height: 1;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px) saturate(1.5);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  border: 1px solid rgba(238, 127, 168, 0.28);
+  box-shadow: 0 10px 24px -16px rgba(150, 80, 120, 0.9);
+  cursor: pointer; user-select: none;
+  transition: transform 0.2s, opacity 0.2s, background 0.2s;
+}
+.sound-toggle:hover { transform: scale(1.07); background: #fff; }
+.sound-toggle:active { transform: scale(0.94); }
+.sound-toggle.muted { opacity: 0.5; }
+
+@media (min-width: 640px) { .sound-toggle { top: 1.5rem; right: 1.5rem; } }
+
 /* ── word input ───────────────────────────────────────────────────── */
 .word-field { position: relative; }
 .word-field input {
@@ -138,17 +132,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .word-count.ok { color: var(--rose); }
-
-.share-box {
-  border-radius: 1.5rem; padding: 1.15rem 1.25rem;
-  background: linear-gradient(135deg, rgba(251, 211, 226, 0.65), rgba(226, 214, 246, 0.5));
-  border: 1px solid rgba(255, 255, 255, 0.85);
-}
-.share-input {
-  flex: 1; min-width: 0; height: 2.75rem; border-radius: 999px; padding: 0 1.1rem;
-  font-size: 0.8rem; color: var(--plum); background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.9); outline: none;
-}
 
 /* ── board ────────────────────────────────────────────────────────── */
 .board-wrap { overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: thin; }
@@ -214,16 +197,9 @@ body {
 
 @media (min-width: 640px) { .key { height: 3.4rem; font-size: 1rem; } }
 
-/* ── legend ───────────────────────────────────────────────────────── */
-.legend-tile {
-  display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
-  border-radius: 0.7rem; font-weight: 800; font-size: 0.95rem;
-}
-.legend-label { font-size: 0.8rem; font-weight: 600; color: rgba(92, 59, 82, 0.7); margin-right: 0.6rem; }
-
 /* ── 3D flower ────────────────────────────────────────────────────── */
 .flower-stage {
-  position: relative; width: min(85vw, 26rem); aspect-ratio: 1;
+  position: relative; width: min(64vw, 19rem); aspect-ratio: 1;
   display: grid; place-items: center;
   perspective: 1000px;
 }
@@ -309,26 +285,10 @@ body {
   50% { transform: translateX(-50%) scale(0.82); opacity: 0.3; }
 }
 
-.orbit-petal {
-  position: absolute; font-size: 1.5rem; opacity: 0.9;
-  filter: drop-shadow(0 6px 12px rgba(224, 98, 154, 0.4));
-  animation: float-petal 9s ease-in-out infinite;
-}
-.op-1 { top: 8%; right: 14%; }
-.op-2 { bottom: 16%; left: 8%; animation-delay: -3s; }
-.op-3 { top: 34%; left: 2%; font-size: 1.15rem; animation-delay: -6s; }
-@keyframes float-petal {
-  0%, 100% { transform: translateY(0) rotate(-8deg); }
-  50% { transform: translateY(-20px) rotate(12deg); }
-}
-
-/* ── reveal on load/scroll ────────────────────────────────────────── */
-.reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.75s ease, transform 0.75s cubic-bezier(.22,1,.36,1); }
-.reveal.in { opacity: 1; transform: none; }
-.reveal-2 { transition-delay: 0.12s; }
-.reveal-3 { transition-delay: 0.24s; }
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .reveal { opacity: 1; transform: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

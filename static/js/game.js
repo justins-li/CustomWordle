@@ -6,46 +6,36 @@
   const $ = (id) => document.getElementById(id);
 
   const el = {
-    createPanel: $('create-panel'),
-    createForm: $('create-form'),
+    setup: $('setup'),
+    setupForm: $('setup-form'),
     wordInput: $('word-input'),
     wordCount: $('word-count'),
-    createError: $('create-error'),
-    shareBox: $('share-box'),
-    shareLink: $('share-link'),
-    copyLink: $('copy-link'),
-    gamePanel: $('game-panel'),
+    setupHint: $('setup-hint'),
+    game: $('game'),
     letterCount: $('letter-count'),
     guessCounter: $('guess-counter'),
     board: $('board'),
     boardWrap: $('board-wrap'),
     message: $('game-message'),
     keyboard: $('keyboard'),
-    resultCard: $('result-card'),
-    resultEmoji: $('result-emoji'),
-    resultTitle: $('result-title'),
-    resultBody: $('result-body'),
-    shareResult: $('share-result'),
-    playMine: $('play-mine'),
+    result: $('result'),
+    resultText: $('result-text'),
+    restart: $('restart'),
+    soundToggle: $('sound-toggle'),
+    soundIcon: $('sound-icon'),
   };
-
-  let pending = null; // { token, length } from the word just created
 
   const state = {
     token: null,
     length: 0,
     turn: 0,
     current: '',
-    rows: [],          // arrays of tile states, for the shareable bouquet
     over: false,
     busy: false,
-    keyState: {},      // letter -> absent | present | correct
+    keyState: {},
   };
 
   const RANK = { absent: 0, present: 1, correct: 2 };
-  const EMOJI = { correct: '🌸', present: '💜', absent: '🤍' };
-
-  /* ── helpers ─────────────────────────────────────────────────── */
 
   const post = async (url, body) => {
     const res = await fetch(url, {
@@ -54,14 +44,11 @@
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Something wilted. Try again.');
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
     return data;
   };
 
-  const flash = (text, tone = 'rose') => {
-    el.message.textContent = text;
-    el.message.style.color = tone === 'plum' ? 'rgba(92,59,82,.7)' : '';
-  };
+  const flash = (text) => { el.message.textContent = text; };
 
   /* ── board ───────────────────────────────────────────────────── */
 
@@ -70,8 +57,7 @@
     const cols = state.length;
     const gap = cols > 11 ? 4 : 6;
     const avail = el.boardWrap.clientWidth - 2;
-    const raw = (avail - gap * (cols - 1)) / cols;
-    const tile = Math.max(18, Math.min(58, Math.floor(raw)));
+    const tile = Math.max(18, Math.min(58, Math.floor((avail - gap * (cols - 1)) / cols)));
     el.board.style.setProperty('--tile', `${tile}px`);
     el.board.style.setProperty('--gap', `${gap}px`);
     el.board.style.setProperty('--cols', cols);
@@ -82,11 +68,8 @@
     for (let r = 0; r < CFG.maxGuesses; r++) {
       const row = document.createElement('div');
       row.className = 'board-row';
-      row.dataset.row = r;
       for (let c = 0; c < state.length; c++) {
-        const tile = document.createElement('div');
-        tile.className = 'tile';
-        row.appendChild(tile);
+        row.appendChild(Object.assign(document.createElement('div'), { className: 'tile' }));
       }
       el.board.appendChild(row);
     }
@@ -147,41 +130,40 @@
 
     if (key === 'Enter') return submitGuess();
     if (key === 'Backspace') {
+      if (state.current) Sound.erase();
       state.current = state.current.slice(0, -1);
       return paintCurrent();
     }
     if (/^[A-Z]$/.test(key) && state.current.length < state.length) {
       state.current += key;
+      Sound.tap();
       flash('');
       paintCurrent();
     }
   }
 
   async function submitGuess() {
+    const row = rowEl(state.turn);
+
     if (state.current.length !== state.length) {
-      const row = rowEl(state.turn);
       row.classList.remove('shake');
       void row.offsetWidth;
       row.classList.add('shake');
-      return flash(`${state.length} letters, petal — you have ${state.current.length}.`);
+      Sound.nudge();
+      return flash(`${state.length} letters`);
     }
 
     state.busy = true;
     let data;
     try {
-      data = await post('/api/guess', {
-        token: state.token,
-        guess: state.current,
-        turn: state.turn,
-      });
+      data = await post('/api/guess', { token: state.token, guess: state.current, turn: state.turn });
     } catch (err) {
       state.busy = false;
       return flash(err.message);
     }
 
-    const row = rowEl(state.turn);
     const tiles = [...row.children];
-    state.rows.push(data.tiles);
+    const stagger = Math.min(110, 900 / state.length);
 
     data.tiles.forEach((result, i) => {
       setTimeout(() => {
@@ -189,17 +171,15 @@
         setTimeout(() => {
           tiles[i].classList.remove('filled');
           tiles[i].classList.add(`tile-${result}`);
+          Sound.reveal(result, i);
         }, 260);
-      }, i * Math.min(110, 900 / state.length));
-    });
+      }, i * stagger);
 
-    data.tiles.forEach((result, i) => {
       const letter = state.current[i];
       const prev = state.keyState[letter];
       if (prev === undefined || RANK[result] > RANK[prev]) state.keyState[letter] = result;
     });
 
-    const settle = state.length * Math.min(110, 900 / state.length) + 400;
     setTimeout(() => {
       paintKeyboard();
       state.busy = false;
@@ -209,103 +189,98 @@
 
       if (data.won) {
         row.classList.add('dance');
-        finish(true, data.answer);
+        Sound.win();
+        finish(`Solved in ${state.turn}.`);
       } else if (data.lost) {
-        finish(false, data.answer);
+        Sound.lose();
+        finish(`It was ${data.answer}.`);
       }
-    }, settle);
+    }, state.length * stagger + 400);
   }
 
-  function finish(won, answer) {
+  function finish(text) {
     state.over = true;
     flash('');
-    const praise = ['Straight to the heart 💘', 'One petal, perfect 🌷', 'Beautifully done 🌸',
-                    'Lovely guessing 💐', 'Just in time 💕', 'Down to the last petal 🌹'];
-    el.resultEmoji.textContent = won ? '💐' : '🥀';
-    el.resultTitle.textContent = won ? praise[Math.min(state.turn - 1, praise.length - 1)] : 'The garden closed';
-    el.resultBody.innerHTML = won
-      ? `You found it in <b>${state.turn}</b> ${state.turn === 1 ? 'guess' : 'guesses'}.`
-      : `The word was <b>${answer}</b>.`;
-    el.resultCard.classList.remove('hidden');
-    el.resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.resultText.textContent = text;
+    el.result.classList.remove('hidden');
   }
 
-  function bouquet() {
-    const score = state.over && state.rows.length && state.rows[state.rows.length - 1].every((t) => t === 'correct')
-      ? `${state.turn}/${CFG.maxGuesses}` : `X/${CFG.maxGuesses}`;
-    const grid = state.rows.map((row) => row.map((t) => EMOJI[t]).join('')).join('\n');
-    return `Tiffanordle 🌸 ${state.length} letters — ${score}\n\n${grid}\n\n${location.href}`;
+  /* ── screens ─────────────────────────────────────────────────── */
+
+  function showSetup() {
+    el.game.classList.add('hidden');
+    el.game.classList.remove('flex');
+    el.setup.classList.remove('hidden');
+    el.setup.classList.add('flex');
+    el.result.classList.add('hidden');
+    el.wordInput.value = '';
+    el.wordCount.textContent = `0/${CFG.maxLen}`;
+    el.wordCount.classList.remove('ok');
+    resetHint();
   }
 
-  async function copy(text, button, done = 'Copied 💗') {
-    const label = button.textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const tmp = document.createElement('textarea');
-      tmp.value = text;
-      document.body.appendChild(tmp);
-      tmp.select();
-      document.execCommand('copy');
-      tmp.remove();
-    }
-    button.textContent = done;
-    setTimeout(() => { button.textContent = label; }, 1800);
+  function resetHint() {
+    el.setupHint.textContent = `${CFG.minLen}–${CFG.maxLen} letters`;
+    el.setupHint.classList.remove('text-rose');
+    el.setupHint.classList.add('text-plum/45');
   }
 
-  /* ── boot ────────────────────────────────────────────────────── */
-
-  async function startGame(token, length) {
-    Object.assign(state, {
-      token, length, turn: 0, current: '', rows: [], over: false, busy: false, keyState: {},
-    });
-    el.createPanel.classList.add('hidden');
-    el.gamePanel.classList.remove('hidden');
-    el.resultCard.classList.add('hidden');
+  function startGame(token, length) {
+    Object.assign(state, { token, length, turn: 0, current: '', over: false, busy: false, keyState: {} });
+    el.setup.classList.add('hidden');
+    el.setup.classList.remove('flex');
+    el.game.classList.remove('hidden');
+    el.game.classList.add('flex');
+    el.result.classList.add('hidden');
     el.letterCount.textContent = length;
     el.guessCounter.textContent = `0/${CFG.maxGuesses}`;
     buildBoard();
     buildKeyboard();
     flash('');
-    el.gamePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  el.wordInput?.addEventListener('input', () => {
+  el.wordInput.addEventListener('input', () => {
     const cleaned = el.wordInput.value.replace(/[^A-Za-z]/g, '').toUpperCase();
     if (cleaned !== el.wordInput.value) el.wordInput.value = cleaned;
     el.wordCount.textContent = `${cleaned.length}/${CFG.maxLen}`;
     el.wordCount.classList.toggle('ok', cleaned.length >= CFG.minLen);
-    el.createError.classList.add('hidden');
+    resetHint();
   });
 
-  el.createForm?.addEventListener('submit', async (event) => {
+  el.setupForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const word = el.wordInput.value.trim();
     try {
-      const data = await post('/api/create', { word });
-      const url = `${location.origin}${location.pathname}?w=${data.token}`;
-      pending = { token: data.token, length: data.length };
-      el.shareLink.value = url;
-      el.shareBox.classList.remove('hidden');
-      el.wordInput.value = '';
-      el.wordCount.textContent = `0/${CFG.maxLen}`;
-      el.shareBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const data = await post('/api/start', { word: el.wordInput.value.trim() });
+      Sound.click();
+      startGame(data.token, data.length);
     } catch (err) {
-      el.createError.textContent = err.message;
-      el.createError.classList.remove('hidden');
+      Sound.nudge();
+      el.setupHint.textContent = err.message;
+      el.setupHint.classList.add('text-rose');
+      el.setupHint.classList.remove('text-plum/45');
     }
   });
 
-  el.copyLink?.addEventListener('click', () => copy(el.shareLink.value, el.copyLink));
-  el.playMine?.addEventListener('click', () => {
-    if (!pending) return;
-    history.replaceState(null, '', `?w=${pending.token}`);
-    startGame(pending.token, pending.length);
+  el.restart.addEventListener('click', () => {
+    Sound.click();
+    showSetup();
   });
-  el.shareResult?.addEventListener('click', () => copy(bouquet(), el.shareResult, 'Copied 💗'));
+
+  el.soundToggle.addEventListener('click', () => {
+    const on = Sound.toggle();
+    el.soundIcon.textContent = on ? '🔊' : '🔇';
+    el.soundToggle.classList.toggle('muted', !on);
+    el.soundToggle.setAttribute('aria-pressed', String(on));
+    if (on) Sound.click();
+  });
+
+  // browsers withhold audio until the first gesture
+  const unlock = () => Sound.unlock();
+  document.addEventListener('pointerdown', unlock, { once: true });
+  document.addEventListener('keydown', unlock, { once: true });
 
   document.addEventListener('keydown', (event) => {
-    if (el.gamePanel.classList.contains('hidden')) return;
+    if (el.game.classList.contains('hidden')) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const key = event.key;
     if (key === 'Enter' || key === 'Backspace' || /^[a-zA-Z]$/.test(key)) {
@@ -316,25 +291,11 @@
 
   window.addEventListener('resize', sizeBoard);
 
-  // reveal-on-scroll
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach((node) => io.observe(node));
-
-  // a shared puzzle?
-  const token = new URLSearchParams(location.search).get('w');
-  if (token) {
-    post('/api/game', { token })
-      .then((data) => startGame(token, data.length))
-      .catch((err) => {
-        el.createError.textContent = err.message;
-        el.createError.classList.remove('hidden');
-      });
+  if (!Sound.enabled) {
+    el.soundIcon.textContent = '🔇';
+    el.soundToggle.classList.add('muted');
+    el.soundToggle.setAttribute('aria-pressed', 'false');
   }
+
+  el.wordInput.focus({ preventScroll: true });
 })();
