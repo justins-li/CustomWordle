@@ -1,9 +1,15 @@
 # Tiffanordle 🌸
 
-Wordle with your own word, 5–17 letters. No ads, no accounts, no build step.
+A little games site. No ads, no accounts, no build step.
+
+- `/` — home, with the games list
+- `/wordle.html` — Wordle with your own word, 5–17 letters
 
 Type a word, hit Play, guess it in six. Rose = right letter, right spot. Lilac = right
 letter, wrong spot. Grey = not in the word.
+
+To add a game later: drop in a new page and copy the `.game-card` block in `index.html`.
+The grid already goes two-up on wider screens.
 
 ## Deploy to GitHub Pages
 
@@ -24,7 +30,9 @@ while editing. Neither server is part of the deployed site.
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | The page — what Pages serves |
+| `index.html` | Home page — the games list |
+| `wordle.html` | The Wordle game |
+| `static/js/home.js` | Home page: sound toggle, entrance, card feedback |
 | `static/js/wordle.js` | Game rules: validation and Wordle scoring, no DOM |
 | `static/js/game.js` | Board, keyboard, screens |
 | `static/js/audio.js` | Web Audio ambience and interface sounds |
